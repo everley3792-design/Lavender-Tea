@@ -251,7 +251,8 @@ class CallManager(
             "hangup" -> endCall(if (_state.value.connectedAt != null) CallStatus.CONNECTED else CallStatus.MISSED, "對方已掛斷")
             "decline" -> endCall(CallStatus.DECLINED, "對方拒絕了通話")
             "busy" -> endCall(CallStatus.MISSED, "對方正在通話中")
-            "peer-left" -> if (_state.value.phase == CallPhase.CONNECTED || _state.value.phase == CallPhase.CALLING) endCall(CallStatus.CONNECTED, "對方已離線")
+            "peer-left" -> if (_state.value.phase in listOf(CallPhase.CONNECTED, CallPhase.CALLING, CallPhase.CONNECTING_MEDIA))
+                endCall(if (_state.value.connectedAt != null) CallStatus.CONNECTED else CallStatus.MISSED, "對方已離線")
             "error" -> fail("訊號伺服器錯誤：${msg.reason}")
         }
     }

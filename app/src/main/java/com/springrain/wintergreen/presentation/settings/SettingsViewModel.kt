@@ -38,7 +38,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
 
     fun testBackend() = work {
         when (val r = c.remoteEngine.health()) {
-            is EngineResult.Success -> if (r.value.ok) "帷幕訊號穩定：後端已連線（模型 ${r.value.model ?: "未回報"}）" else "後端回應但狀態異常"
+            is EngineResult.Success -> if (r.value.ok) "帷幕訊號穩定：後端已連線（模型 ${r.value.model ?: "未回報"}）" else "後端已連線，但伺服器尚未設定 ANTHROPIC_API_KEY"
             is EngineResult.Unavailable -> "世界帷幕訊號微弱（後端未連線）：${r.reason}"
         }
     }
