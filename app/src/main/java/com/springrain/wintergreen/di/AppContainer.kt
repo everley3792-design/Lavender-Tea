@@ -23,6 +23,10 @@ import com.springrain.wintergreen.util.AndroidNotifier
 /** 手動依賴注入容器（避免額外的註解處理器，讓專案更容易在任何 Android Studio 版本建置）。 */
 class AppContainer(context: Context) {
     private val app = context.applicationContext
+    val appContext: Context get() = app
+
+    /** App 生命週期範圍：對方的回覆、發布後的反應不會因為離開畫面而中斷。 */
+    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
 
     val database: AppDatabase = AppDatabase.build(app)
     val seeder = DatabaseSeeder(database)
