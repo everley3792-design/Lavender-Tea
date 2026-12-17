@@ -34,7 +34,11 @@ class SpringRainApp : Application() {
             container.settings.settings
                 .map { it.mode == AppMode.AI && it.autonomousEnabled }
                 .distinctUntilChanged()
-                .collect { on -> if (on) AutonomousBehaviorWorker.schedule(this@SpringRainApp) else AutonomousBehaviorWorker.cancel(this@SpringRainApp) }
+                .collect { on ->
+                    // WorkManager 未初始化（例如測試環境）時不應讓整個 App 崩潰
+                    runCatching { if (on) AutonomousBehaviorWorker.schedule(this@SpringRainApp) else AutonomousBehaviorWorker.cancel(this@SpringRainApp) }
+                        .onFailure { android.util.Log.w("SpringRainApp", "排程自主互動失敗", it) }
+                }
         }
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {

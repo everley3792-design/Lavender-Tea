@@ -1,6 +1,8 @@
 package com.springrain.wintergreen.data.local.seed
 
 import androidx.room.withTransaction
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.springrain.wintergreen.data.local.AppDatabase
 import com.springrain.wintergreen.data.local.entity.*
 
@@ -10,9 +12,11 @@ import com.springrain.wintergreen.data.local.entity.*
  * 初始限動與精選、Reels、留言、收藏夾、聊天開場、便利貼、長期記憶與六種 AI 模式。
  */
 class DatabaseSeeder(private val db: AppDatabase) {
+    private val seedLock = Mutex()
 
-    suspend fun seedIfEmpty() {
-        if (db.userDao().count() > 0) return
+    /** 以互斥鎖保證只播種一次：App 啟動與其他呼叫端同時進入時不會重複寫入初始內容。 */
+    suspend fun seedIfEmpty() = seedLock.withLock {
+        if (db.userDao().count() > 0) return@withLock
         db.withTransaction { seed() }
     }
 
