@@ -31,6 +31,7 @@ import com.springrain.wintergreen.presentation.components.EmptyState
 import com.springrain.wintergreen.presentation.components.relativeTime
 import com.springrain.wintergreen.presentation.navigation.AppNavigator
 import com.springrain.wintergreen.presentation.theme.Palette
+import com.springrain.wintergreen.presentation.components.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -120,8 +121,8 @@ fun MemoryScreen(nav: AppNavigator) {
             OutlinedTextField(query, { vm.query.value = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 placeholder = { Text("搜尋記憶") }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, singleLine = true)
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                item { FilterChip(cat == null, { vm.category.value = null }, { Text("全部") }) }
-                items(MemoryCategory.entries) { c -> FilterChip(cat == c, { vm.category.value = if (cat == c) null else c }, { Text(c.label) }) }
+                item { DuoChip("全部", cat == null, { vm.category.value = null }) }
+                items(MemoryCategory.entries) { c -> DuoChip(c.label, cat == c, { vm.category.value = if (cat == c) null else c }) }
             }
             val l = list
             when {
@@ -168,11 +169,11 @@ private fun MemoryEditor(m: Memory, onDismiss: () -> Unit, onDelete: () -> Unit,
             OutlinedTextField(d.content, { d = d.copy(content = it) }, Modifier.fillMaxWidth().heightIn(min = 120.dp), label = { Text("內容") })
             Text("事實類型", style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FactType.entries.forEach { f -> FilterChip(d.factType == f, { d = d.copy(factType = f) }, { Text(f.label) }) }
+                FactType.entries.forEach { f -> DuoChip(f.label, d.factType == f, { d = d.copy(factType = f) }) }
             }
             Text("分類", style = MaterialTheme.typography.labelLarge)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(MemoryCategory.entries) { c -> FilterChip(d.category == c, { d = d.copy(category = c) }, { Text(c.label) }) }
+                items(MemoryCategory.entries) { c -> DuoChip(c.label, d.category == c, { d = d.copy(category = c) }) }
             }
             Text("優先度 ${d.priority}（1–5）", style = MaterialTheme.typography.labelLarge)
             Slider(d.priority.toFloat(), { d = d.copy(priority = it.toInt().coerceIn(1, 5)) }, valueRange = 1f..5f, steps = 3)
@@ -180,8 +181,8 @@ private fun MemoryEditor(m: Memory, onDismiss: () -> Unit, onDelete: () -> Unit,
                 Checkbox(d.isPinned, { d = d.copy(isPinned = it) }); Text("置頂（每次對話都會帶入）")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (m.id != 0L) OutlinedButton(onDelete, Modifier.weight(1f)) { Text("刪除", color = Palette.Danger) }
-                Button({ onSave(d) }, Modifier.weight(1f), enabled = d.title.isNotBlank() && d.content.isNotBlank()) { Text("儲存") }
+                if (m.id != 0L) DuoButton("刪除", onDelete, Modifier.weight(1f), color = Palette.Danger)
+                DuoButton("儲存", { onSave(d) }, Modifier.weight(1f), enabled = d.title.isNotBlank() && d.content.isNotBlank())
             }
             Spacer(Modifier.navigationBarsPadding().height(16.dp))
         }

@@ -1,6 +1,7 @@
 package com.springrain.wintergreen.presentation.messages
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,11 +53,15 @@ fun InboxScreen(nav: AppNavigator) {
     Scaffold(
         containerColor = Palette.Cream,
         topBar = {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
-                Text(users[me]?.handle?.let { "@$it" }.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                IconButton({ nav.call("test") }) { Icon(Icons.Outlined.Science, "本地離線語音測試", tint = Palette.Holly) }
-                IconButton({ nav.call("out") }) { Icon(Icons.Outlined.Call, "語音通話", tint = Palette.Holly) }
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "返回", { nav.back() })
+                Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                    Text("私訊", style = MaterialTheme.typography.headlineSmall)
+                    Text(users[me]?.handle?.let { "@$it" }.orEmpty(), style = MaterialTheme.typography.labelMedium, color = Palette.Earth)
+                }
+                RoundIconButton(Icons.Outlined.Science, "本地離線語音測試", { nav.call("test") }, tint = Palette.Lavender)
+                RoundIconButton(Icons.Outlined.Call, "語音通話", { nav.call("out") }, tint = Color.White, background = Palette.Lake)
             }
         }
     ) { pad ->
@@ -66,9 +72,10 @@ fun InboxScreen(nav: AppNavigator) {
                     item { NoteBubble(other, activeNotes.firstOrNull { it.authorId == otherId }, mine = false) { nav.chat() } }
                 }
             }
-            item { Text("訊息", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+            item { SectionHeader("訊息") }
             item {
-                Row(Modifier.fillMaxWidth().clickable { nav.chat() }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+              DuoCard(Modifier.fillMaxWidth().padding(horizontal = 14.dp), onClick = { nav.chat() }, corner = 24.dp) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Avatar(other, 56.dp, ring = true, unseen = unread > 0)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -87,14 +94,18 @@ fun InboxScreen(nav: AppNavigator) {
                         Text("$unread", style = MaterialTheme.typography.labelSmall, color = Palette.Parchment)
                     }
                 }
+              }
             }
             if (calls.isNotEmpty()) {
-                item { Text("通話紀錄", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 18.dp, bottom = 6.dp)) }
+                item { Spacer(Modifier.height(10.dp)); SectionHeader("通話紀錄") }
                 items(calls.take(30), key = { it.id }) { log ->
                     val outgoing = log.callerId == me
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(if (log.status == CallStatus.MISSED || log.status == CallStatus.FAILED) Icons.Outlined.CallMissed else Icons.Outlined.Call, null,
-                            tint = if (log.status == CallStatus.CONNECTED || log.status == CallStatus.LOCAL_TEST) Palette.Lake else Palette.Danger)
+                    val ok = log.status == CallStatus.CONNECTED || log.status == CallStatus.LOCAL_TEST
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(38.dp).clip(CircleShape).background(if (ok) Palette.MoonWhite else Palette.Peach).border(2.dp, Palette.Ink, CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(if (!ok) Icons.Outlined.CallMissed else Icons.Outlined.Call, null, Modifier.size(18.dp),
+                                tint = if (ok) Palette.Lake else Palette.Danger)
+                        }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
@@ -134,12 +145,13 @@ fun InboxScreen(nav: AppNavigator) {
 
 @Composable
 private fun NoteBubble(user: UserProfile?, note: StatusNote?, mine: Boolean, onClick: () -> Unit) {
-    Column(Modifier.width(92.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(96.dp).duoPress(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.heightIn(min = 40.dp), contentAlignment = Alignment.BottomCenter) {
             Text(
                 note?.text ?: if (mine) "＋ 留便利貼" else "…",
                 style = MaterialTheme.typography.labelSmall, maxLines = 3, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Palette.Parchment).padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (mine) Palette.Peach else Palette.MoonWhite)
+                    .border(2.dp, Palette.Ink, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 6.dp),
                 color = if (note == null) Palette.Earth else Palette.WoodDeep
             )
         }

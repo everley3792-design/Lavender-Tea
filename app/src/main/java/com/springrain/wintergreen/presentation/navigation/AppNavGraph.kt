@@ -8,7 +8,19 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import com.springrain.wintergreen.presentation.components.duoPress
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
@@ -68,7 +80,7 @@ fun AppNavGraph(main: MainViewModel, settings: AppSettings, pendingRoute: String
     val tabs = listOf(
         Tab(Routes.HOME, "首頁", Icons.Outlined.Home, Icons.Filled.Home),
         Tab(Routes.EXPLORE, "探索", Icons.Outlined.Search, Icons.Filled.Search),
-        Tab("create", "建立", Icons.Outlined.AddBox, Icons.Filled.AddBox),
+        Tab("create", "建立", Icons.Filled.Add, Icons.Filled.Add),
         Tab(Routes.REELS, "Reels", Icons.Outlined.Movie, Icons.Filled.Movie),
         Tab("me", "個人", Icons.Outlined.Person, Icons.Filled.Person)
     )
@@ -78,25 +90,17 @@ fun AppNavGraph(main: MainViewModel, settings: AppSettings, pendingRoute: String
         containerColor = Palette.Cream,
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            AnimatedVisibility(showBottom, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-                NavigationBar(containerColor = Palette.Parchment) {
-                    tabs.forEach { t ->
-                        val selected = route == t.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                when (t.route) {
-                                    "create" -> nav.create()
-                                    Routes.EXPLORE -> navController.navigate("explore?q=") { popUpTo(Routes.HOME); launchSingleTop = true }
-                                    else -> navController.navigate(t.route) { popUpTo(Routes.HOME); launchSingleTop = true }
-                                }
-                            },
-                            icon = { Icon(if (selected) t.selectedIcon else t.icon, t.label) },
-                            label = { Text(t.label) },
-                            colors = NavigationBarItemDefaults.colors(selectedIconColor = colors.primary, selectedTextColor = colors.primary, indicatorColor = colors.soft)
-                        )
+            AnimatedVisibility(showBottom, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+                DuoDock(
+                    tabs = tabs, route = route, accent = colors.primary,
+                    onSelect = { t ->
+                        when (t.route) {
+                            "create" -> nav.create()
+                            Routes.EXPLORE -> navController.navigate("explore?q=") { popUpTo(Routes.HOME); launchSingleTop = true }
+                            else -> navController.navigate(t.route) { popUpTo(Routes.HOME); launchSingleTop = true }
+                        }
                     }
-                }
+                )
             }
         }
     ) { pad ->
@@ -159,6 +163,44 @@ fun AppNavGraph(main: MainViewModel, settings: AppSettings, pendingRoute: String
                 composable(Routes.DRAFTS) { DraftsArchiveScreen(nav) }
                 composable(Routes.STORY_ARCHIVE) { DraftsArchiveScreen(nav, initialTab = 2) }
             }
+        }
+    }
+}
+
+/** 浮動底座導覽：墨藍膠囊底座，選中項目浮起成角色色圓鍵，中間的「建立」是突出的大圓鍵。 */
+@Composable
+private fun DuoDock(tabs: List<Tab>, route: String?, accent: Color, onSelect: (Tab) -> Unit) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp), contentAlignment = Alignment.BottomCenter) {
+        Row(
+            Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(32.dp)).background(Palette.Ink).padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEach { t ->
+                if (t.route == "create") {
+                    Spacer(Modifier.width(64.dp))
+                } else {
+                    val selected = route == t.route
+                    val bg by animateColorAsState(if (selected) accent else Color.Transparent, label = "dock")
+                    val lift by animateDpAsState(if (selected) (-4).dp else 0.dp, spring(dampingRatio = 0.45f), label = "lift")
+                    Column(Modifier.width(56.dp).offset(y = lift).duoPress(role = Role.Tab) { onSelect(t) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(bg).then(if (selected) Modifier.border(2.dp, Color.White, CircleShape) else Modifier),
+                            contentAlignment = Alignment.Center) {
+                            Icon(if (selected) t.selectedIcon else t.icon, t.label, tint = if (selected) Color.White else Color.White.copy(alpha = 0.6f), modifier = Modifier.size(22.dp))
+                        }
+                        if (selected) Text(t.label, style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 1)
+                    }
+                }
+            }
+        }
+        // 中央「建立」大圓鍵
+        val create = tabs.first { it.route == "create" }
+        Box(
+            Modifier.offset(y = (-14).dp).size(66.dp).duoPress(pressedScale = 0.9f) { onSelect(create) }
+                .clip(CircleShape).background(accent).border(4.dp, Palette.Ink, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(Modifier.size(56.dp).clip(CircleShape).border(2.dp, Color.White.copy(alpha = 0.6f), CircleShape))
+            Icon(Icons.Filled.Add, create.label, tint = Color.White, modifier = Modifier.size(32.dp))
         }
     }
 }

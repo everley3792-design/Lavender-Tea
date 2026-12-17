@@ -83,7 +83,7 @@ fun SettingsScreen(nav: AppNavigator) {
                 Labeled("氛圍音量 ${(s.ambientVolume * 100).roundToInt()}%") {
                     Slider(s.ambientVolume, { v -> vm.update { it.copy(ambientVolume = v) } }, enabled = s.ambient != AmbientSound.NONE)
                 }
-                OutlinedButton({ vm.update { it.copy(soundEnabled = false, ambient = AmbientSound.NONE) } }) { Text("一鍵全部靜音") }
+                DuoOutlinedButton("一鍵全部靜音", { vm.update { it.copy(soundEnabled = false, ambient = AmbientSound.NONE) } }, compact = true)
                 Text("按讚粒子", style = MaterialTheme.typography.labelLarge)
                 HeartParticle.entries.forEach { p ->
                     Row(Modifier.fillMaxWidth().clickable { vm.update { it.copy(heartParticle = p) } }, verticalAlignment = Alignment.CenterVertically) {
@@ -106,7 +106,7 @@ fun SettingsScreen(nav: AppNavigator) {
                         vm.update { it.copy(quietStartHour = r.start.roundToInt(), quietEndHour = r.endInclusive.roundToInt()) }
                     }, valueRange = 0f..23f, steps = 22)
                 }
-                Button({ vm.runAutonomousNow() }, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = Palette.Lake)) { Text("立即觸發一次自主行為") }
+                DuoButton("立即觸發一次自主行為", { vm.runAutonomousNow() }, enabled = !busy, color = Palette.Lake)
                 Text("立即觸發會略過機率、冷卻與免打擾判斷；本地模式下使用離線劇本。", style = MaterialTheme.typography.labelSmall, color = Palette.Wood)
             }
 
@@ -114,7 +114,7 @@ fun SettingsScreen(nav: AppNavigator) {
                 Text("API Key 只存在你部署的後端伺服器，App 內只保存後端網址與 App 存取權杖。", style = MaterialTheme.typography.labelSmall, color = Palette.Wood)
                 SettingField("後端網址（例：https://your-proxy.example.com）", s.backendUrl) { v -> vm.update { it.copy(backendUrl = v.trim()) } }
                 SettingField("App 存取權杖（APP_CLIENT_TOKEN）", s.backendToken, secret = true) { v -> vm.update { it.copy(backendToken = v.trim()) } }
-                OutlinedButton({ vm.testBackend() }, enabled = !busy) { Text("測試後端連線") }
+                DuoOutlinedButton("測試後端連線", { vm.testBackend() }, enabled = !busy, compact = true)
             }
 
             Section("靈脈語音通話（WebRTC）") {
@@ -124,8 +124,8 @@ fun SettingsScreen(nav: AppNavigator) {
                 SettingField("TURN 帳號", s.turnUsername) { v -> vm.update { it.copy(turnUsername = v.trim()) } }
                 SettingField("TURN 密碼", s.turnPassword, secret = true) { v -> vm.update { it.copy(turnPassword = v) } }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ vm.reconnectSignaling() }) { Text("重新連線") }
-                    OutlinedButton({ nav.call("test") }) { Text("本地離線語音測試") }
+                    DuoOutlinedButton("重新連線", { vm.reconnectSignaling() }, compact = true)
+                    DuoOutlinedButton("本地離線語音測試", { nav.call("test") }, compact = true)
                 }
             }
 
@@ -136,17 +136,17 @@ fun SettingsScreen(nav: AppNavigator) {
                 SettingField("同步空間 ID（兩台裝置填相同值）", s.syncSpaceId) { v -> vm.update { it.copy(syncSpaceId = v.trim()) } }
                 if (s.lastSyncAt > 0) Text("上次同步：${relativeTime(s.lastSyncAt)}", style = MaterialTheme.typography.labelSmall, color = Palette.Wood)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ vm.syncPush() }, enabled = !busy) { Text("上傳到雲端") }
-                    OutlinedButton({ vm.syncPull() }, enabled = !busy) { Text("從雲端還原") }
+                    DuoOutlinedButton("上傳到雲端", { vm.syncPush() }, enabled = !busy, compact = true)
+                    DuoOutlinedButton("從雲端還原", { vm.syncPull() }, enabled = !busy, compact = true)
                 }
             }
 
             Section("備份與通知") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ exportLauncher.launch("spring-rain-backup-${System.currentTimeMillis() / 1000}.json") }, enabled = !busy) { Text("匯出完整備份") }
-                    OutlinedButton({ confirmImport = true }, enabled = !busy) { Text("匯入備份") }
+                    DuoOutlinedButton("匯出完整備份", { exportLauncher.launch("spring-rain-backup-${System.currentTimeMillis() / 1000}.json") }, enabled = !busy, compact = true)
+                    DuoOutlinedButton("匯入備份", { confirmImport = true }, enabled = !busy, compact = true)
                 }
-                if (Build.VERSION.SDK_INT >= 33) OutlinedButton({ notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("允許通知") }
+                if (Build.VERSION.SDK_INT >= 33) DuoOutlinedButton("允許通知", { notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }, compact = true)
             }
             Spacer(Modifier.height(32.dp))
         }

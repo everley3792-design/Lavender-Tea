@@ -67,9 +67,9 @@ fun ActivityScreen(nav: AppNavigator) {
                     }
                 }
                 Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(filter == null, { filter = null }, { Text("全部") })
+                    DuoChip("全部", filter == null, { filter = null })
                     listOf(ActivityType.LIKE to "讚", ActivityType.COMMENT to "留言", ActivityType.AI_ACTION to "動態", ActivityType.STORY_REPLY to "限動").forEach { (t, l) ->
-                        FilterChip(filter == t, { filter = if (filter == t) null else t }, { Text(l) })
+                        DuoChip(l, filter == t, { filter = if (filter == t) null else t })
                     }
                 }
             }

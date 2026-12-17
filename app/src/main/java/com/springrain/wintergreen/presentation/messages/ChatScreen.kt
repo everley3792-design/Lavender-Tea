@@ -10,6 +10,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -109,9 +110,10 @@ fun ChatScreen(nav: AppNavigator, focusId: Long) {
     Scaffold(
         containerColor = Palette.Cream,
         topBar = {
-            Column(Modifier.background(Palette.Parchment).statusBarsPadding()) {
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton({ nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
+            Column(Modifier.background(Palette.Cream).statusBarsPadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "返回", { nav.back() }, size = 40.dp)
+                    Spacer(Modifier.width(10.dp))
                     Avatar(other, 36.dp, modifier = Modifier.clickable { other?.let { nav.profile(it.id) } })
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
@@ -129,8 +131,10 @@ fun ChatScreen(nav: AppNavigator, focusId: Long) {
                     Box(Modifier.clickable { flash++; vm.crystal(); quip = labradoriteQuips.random() }.padding(6.dp)) {
                         CrystalGlow(Palette.Sunset, size = 12.dp)
                     }
-                    IconButton({ nav.call("out") }) { Icon(Icons.Outlined.Call, "靈脈語音通話", tint = Palette.Holly) }
-                    IconButton({ searchOpen = !searchOpen; if (!searchOpen) vm.searchQuery.value = "" }) { Icon(Icons.Outlined.Search, "搜尋聊天", tint = Palette.Holly) }
+                    RoundIconButton(Icons.Outlined.Call, "靈脈語音通話", { nav.call("out") }, size = 40.dp, tint = Palette.Lake)
+                    Spacer(Modifier.width(8.dp))
+                    RoundIconButton(Icons.Outlined.Search, "搜尋聊天", { searchOpen = !searchOpen; if (!searchOpen) vm.searchQuery.value = "" }, size = 40.dp,
+                        background = if (searchOpen) Palette.Butter else Palette.Parchment)
                 }
                 AnimatedVisibility(searchOpen) {
                     OutlinedTextField(query, { vm.searchQuery.value = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
@@ -213,7 +217,7 @@ private fun TypingBubble(other: UserProfile?) {
     Row(verticalAlignment = Alignment.Bottom) {
         Avatar(other, 26.dp)
         Spacer(Modifier.width(6.dp))
-        Row(Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Parchment).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Row(Modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Parchment).border(2.dp, Palette.Ink, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
             repeat(3) { i ->
                 val y by tr.animateFloat(0f, -6f, infiniteRepeatable(tween(420, delayMillis = i * 140), RepeatMode.Reverse), label = "dot$i")
                 Box(Modifier.padding(horizontal = 2.dp).offset { IntOffset(0, y.roundToInt()) }.size(7.dp).clip(CircleShape).background(Palette.Lake))
@@ -241,10 +245,12 @@ private fun MessageBubble(
     LaunchedEffect(Unit) { appear.animateTo(1f, spring(Spring.DampingRatioMediumBouncy)) }
     val bg = when {
         highlighted -> Palette.Mist
-        mine -> colors.primary
+        mine -> colors.soft
         else -> Palette.Parchment
     }
-    val fg = if (mine && !highlighted) Palette.Parchment else Palette.WoodDeep
+    val fg = Palette.Ink
+    val bubbleShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = if (mine) 22.dp else 6.dp, bottomEnd = if (mine) 6.dp else 22.dp)
+    val outlined = !(m.type == MessageType.STICKER && !m.isDeleted)
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
         Box(Modifier.fillMaxWidth()) {
@@ -265,7 +271,8 @@ private fun MessageBubble(
                 if (!mine) { Avatar(sender, 26.dp); Spacer(Modifier.width(6.dp)) }
                 Column(
                     Modifier.widthIn(max = 280.dp)
-                        .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp))
+                        .clip(bubbleShape)
+                        .then(if (outlined) Modifier.border(2.dp, if (mine) colors.primary else Palette.Ink, bubbleShape) else Modifier)
                         .background(if (m.type == MessageType.STICKER && !m.isDeleted) Color.Transparent else bg)
                         .combinedClickable(onClick = {
                             when {
@@ -321,7 +328,7 @@ private fun MessageBubble(
         }
         if (m.reactions.isNotEmpty()) {
             Text(m.reactions.joinToString(" ") { it.emoji }, modifier = Modifier.padding(horizontal = 36.dp).offset(y = (-4).dp)
-                .clip(RoundedCornerShape(50)).background(Palette.Parchment).padding(horizontal = 6.dp, vertical = 2.dp))
+                .clip(RoundedCornerShape(50)).background(Palette.Parchment).border(1.5.dp, Palette.Ink, RoundedCornerShape(50)).padding(horizontal = 6.dp, vertical = 2.dp))
         }
         Row(Modifier.padding(horizontal = if (mine) 4.dp else 36.dp)) {
             Text(clockTime(m.createdAt) + (if (m.editedAt != null && !m.isDeleted) "・已編輯" else "") + if (m.isPinned) "・📌" else "",
@@ -397,7 +404,7 @@ private fun ChatInput(
         if (granted) recording = vm.startRecording() else permissionDenied = true
     }
 
-    Surface(color = Palette.Parchment, shadowElevation = 10.dp) {
+    Surface(color = Palette.Cream) {
         Column(Modifier.navigationBarsPadding().imePadding()) {
             (replyTo ?: editing)?.let { r ->
                 Row(Modifier.fillMaxWidth().background(Palette.MoonWhite).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -416,31 +423,35 @@ private fun ChatInput(
                     Spacer(Modifier.width(10.dp))
                     Text("錄音中 ${elapsed / 1000}.${(elapsed % 1000) / 100}″", Modifier.weight(1f), color = Palette.WoodDeep)
                     TextButton({ vm.stopRecording(false); recording = false }) { Text("取消", color = Palette.Danger) }
-                    Button({ vm.stopRecording(true); recording = false }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Lake)) { Text("傳送") }
+                    DuoButton("傳送", { vm.stopRecording(true); recording = false }, compact = true, color = Palette.Lake, icon = Icons.AutoMirrored.Filled.Send)
                 }
             } else {
                 Row(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }) {
-                        Icon(Icons.Outlined.Image, "傳送照片或影片", tint = Palette.Holly)
-                    }
-                    IconButton(onToggleStickers) { Icon(Icons.Outlined.EmojiNature, "貼圖", tint = if (stickerPanel) Palette.Sunset else Palette.Holly) }
+                    RoundIconButton(Icons.Outlined.Image, "傳送照片或影片", { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                        size = 40.dp, tint = Palette.Lake)
+                    Spacer(Modifier.width(6.dp))
+                    RoundIconButton(Icons.Outlined.EmojiNature, "貼圖", onToggleStickers, size = 40.dp, tint = Palette.Ink,
+                        background = if (stickerPanel) Palette.Butter else Palette.Parchment)
+                    Spacer(Modifier.width(6.dp))
                     OutlinedTextField(text, { text = it }, Modifier.weight(1f), placeholder = { Text("傳訊息穿過帷幕…") }, maxLines = 5,
                         shape = RoundedCornerShape(24.dp))
+                    Spacer(Modifier.width(6.dp))
+                    val accent = com.springrain.wintergreen.presentation.theme.LocalActiveColors.current.primary
                     if (text.isBlank()) {
-                        IconButton({
+                        RoundIconButton(Icons.Outlined.Mic, "錄製語音", {
                             if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) recording = vm.startRecording()
                             else micPermission.launch(Manifest.permission.RECORD_AUDIO)
-                        }) { Icon(Icons.Outlined.Mic, "錄製語音", tint = Palette.Holly) }
+                        }, size = 46.dp, tint = Palette.Ink)
                     } else {
-                        IconButton({ vm.sendText(text); text = "" }) { Icon(Icons.AutoMirrored.Filled.Send, "送出", tint = Palette.Lake) }
+                        RoundIconButton(Icons.AutoMirrored.Filled.Send, "送出", { vm.sendText(text); text = "" }, size = 46.dp, tint = Color.White, background = accent)
                     }
                 }
             }
             AnimatedVisibility(stickerPanel) {
                 LazyVerticalGrid(GridCells.Fixed(4), Modifier.height(220.dp).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(Stickers.all) { s ->
-                        Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable { vm.sendSticker(s.key) }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            IllustrationArt(s.key, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)))
+                        Column(Modifier.duoPress { vm.sendSticker(s.key) }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            IllustrationArt(s.key, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).border(2.dp, if (s.key == Stickers.SOS) Palette.Lavender else Palette.Ink, RoundedCornerShape(16.dp)))
                             Text(s.label.substringBefore("（"), style = MaterialTheme.typography.labelSmall, maxLines = 1,
                                 color = if (s.key == Stickers.SOS) Palette.Lavender else Palette.Wood)
                         }

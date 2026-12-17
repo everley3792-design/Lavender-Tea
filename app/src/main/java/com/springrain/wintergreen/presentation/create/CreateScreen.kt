@@ -222,7 +222,7 @@ fun CreateScreen(nav: AppNavigator, kind: String, editId: Long) {
             if (st.kind == CreateKind.STORY) {
                 Text("心情與塔羅貼紙", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    stickerPresets.forEach { s -> FilterChip(st.sticker == s, { vm.update { it.copy(sticker = if (it.sticker == s) "" else s) } }, { Text(s) }) }
+                    stickerPresets.forEach { s -> DuoChip(s, st.sticker == s, { vm.update { it.copy(sticker = if (it.sticker == s) "" else s) } }) }
                 }
                 Text("背景色", style = MaterialTheme.typography.labelLarge)
                 Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -247,13 +247,11 @@ fun CreateScreen(nav: AppNavigator, kind: String, editId: Long) {
             Spacer(Modifier.height(20.dp))
             Row {
                 if (st.kind == CreateKind.POST) {
-                    OutlinedButton({ vm.submit(true) { nav.back() } }, Modifier.weight(1f), enabled = !st.busy) { Text("存成草稿") }
+                    DuoOutlinedButton("存成草稿", { vm.submit(true) { nav.back() } }, Modifier.weight(1f), enabled = !st.busy)
                     Spacer(Modifier.width(12.dp))
                 }
-                Button({ vm.submit(false) { nav.back() } }, Modifier.weight(1f), enabled = !st.busy && (st.kind != CreateKind.REEL || st.media.isNotEmpty() || st.caption.isNotBlank()),
-                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Holly)) {
-                    Text(if (st.editingId > 0 && !st.editingIsDraft) "儲存變更" else "發布")
-                }
+                DuoButton(if (st.editingId > 0 && !st.editingIsDraft) "儲存變更" else "發布", { vm.submit(false) { nav.back() } }, Modifier.weight(1f),
+                    enabled = !st.busy && (st.kind != CreateKind.REEL || st.media.isNotEmpty() || st.caption.isNotBlank()))
             }
         }
     }

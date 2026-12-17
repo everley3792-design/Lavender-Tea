@@ -10,37 +10,39 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 
 val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(24.dp)
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 private val LightScheme = lightColorScheme(
-    primary = Palette.Holly,
+    primary = Palette.Ink,
     onPrimary = Palette.Parchment,
-    primaryContainer = Palette.MoonWhite,
-    onPrimaryContainer = Palette.Holly,
+    primaryContainer = Palette.Peach,
+    onPrimaryContainer = Palette.Ink,
     secondary = Palette.Lake,
     onSecondary = Palette.Parchment,
     secondaryContainer = Palette.MoonWhite,
-    onSecondaryContainer = Palette.Holly,
+    onSecondaryContainer = Palette.Ink,
     tertiary = Palette.Sunset,
     onTertiary = Palette.Parchment,
     tertiaryContainer = Palette.Mist,
-    onTertiaryContainer = Palette.WoodDeep,
+    onTertiaryContainer = Palette.Ink,
     background = Palette.Cream,
-    onBackground = Palette.WoodDeep,
+    onBackground = Palette.Ink,
     surface = Palette.Parchment,
-    onSurface = Palette.WoodDeep,
+    onSurface = Palette.Ink,
     surfaceVariant = Palette.Linen,
     onSurfaceVariant = Palette.Wood,
+    surfaceContainerLowest = Palette.Parchment,
+    surfaceContainerLow = Palette.Parchment,
     surfaceContainer = Palette.Parchment,
-    surfaceContainerHigh = Palette.Linen,
-    surfaceContainerLow = Palette.Cream,
-    outline = Palette.Stitch,
-    outlineVariant = Palette.Linen,
+    surfaceContainerHigh = Palette.Parchment,
+    surfaceContainerHighest = Palette.Linen,
+    outline = Palette.Ink,
+    outlineVariant = Palette.Stitch,
     error = Palette.Danger
 )
 

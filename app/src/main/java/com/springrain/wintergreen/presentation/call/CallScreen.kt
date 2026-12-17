@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -29,6 +30,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.springrain.wintergreen.presentation.LocalContainer
 import com.springrain.wintergreen.presentation.components.Avatar
+import com.springrain.wintergreen.presentation.components.DuoButton
+import com.springrain.wintergreen.presentation.components.InkDripShape
+import com.springrain.wintergreen.presentation.components.RoundIconButton
 import com.springrain.wintergreen.presentation.navigation.AppNavigator
 import com.springrain.wintergreen.presentation.theme.Palette
 import com.springrain.wintergreen.presentation.theme.characterColors
@@ -75,16 +79,19 @@ fun CallScreen(nav: AppNavigator, mode: String) {
     val elapsed = state.connectedAt?.let { ((now - it) / 1000).coerceAtLeast(0) }
 
     val colors = characterColors(state.peerId)
-    Box(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1E2A2B), colors.primary.copy(alpha = 0.85f), Color(0xFF2B2420)))),
-        contentAlignment = Alignment.Center
-    ) {
+    Box(Modifier.fillMaxSize().background(Palette.Ink), contentAlignment = Alignment.TopCenter) {
+        // 角色色的墨滴頂部：通話對象是誰，一眼可辨
+        Box(Modifier.fillMaxWidth().height(380.dp).clip(InkDripShape(44.dp)).background(Brush.verticalGradient(listOf(colors.primary, colors.secondary))))
+        Box(Modifier.offset(x = (-60).dp, y = 70.dp).size(140.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)).align(Alignment.TopStart))
+        Box(Modifier.offset(x = 40.dp, y = 220.dp).size(90.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)).align(Alignment.TopEnd))
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(48.dp))
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(240.dp)) {
                 Ripple(active = state.phase in setOf(CallPhase.CALLING, CallPhase.RINGING, CallPhase.CONNECTING_MEDIA, CallPhase.CONNECTING_SIGNAL, CallPhase.CONNECTED),
                     color = if (state.phase == CallPhase.CONNECTED) Palette.Bamboo else Palette.Sunset)
-                Avatar(if (state.isLoopback) users["everley"] else peer, 120.dp)
+                Box(Modifier.size(144.dp).clip(CircleShape).background(Color.White).border(4.dp, Palette.Ink, CircleShape), contentAlignment = Alignment.Center) {
+                    Avatar(if (state.isLoopback) users["everley"] else peer, 120.dp)
+                }
             }
             Spacer(Modifier.height(20.dp))
             Text(if (state.isLoopback) "本機迴路測試" else peer?.displayName.orEmpty(), style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
@@ -124,22 +131,22 @@ fun CallScreen(nav: AppNavigator, mode: String) {
                     }
                 }
                 CallPhase.UNCONFIGURED, CallPhase.FAILED, CallPhase.IDLE -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (mode != "in") Button({
+                    if (mode != "in") DuoButton("切換本地離線語音測試", {
                         c.callManager.reset(); started = false
                         if (hasMic()) { started = true; c.callManager.startLoopbackTest() } else perm.launch(Manifest.permission.RECORD_AUDIO)
-                    }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Lake)) { Text("切換本地離線語音測試") }
-                    Spacer(Modifier.height(8.dp))
-                    TextButton({ c.callManager.reset(); nav.settings() }) { Text("前往設定訊號伺服器", color = Color.White) }
+                    }, color = Palette.Lake, icon = Icons.Filled.Hearing, borderColor = Color.White)
+                    Spacer(Modifier.height(12.dp))
+                    DuoButton("前往設定訊號伺服器", { c.callManager.reset(); nav.settings() }, color = Palette.TeaGrey, compact = true, icon = Icons.Filled.Settings, borderColor = Color.White)
                     Spacer(Modifier.height(16.dp))
                     RoundAction(Icons.Filled.Close, "關閉", Palette.WoodDeep) { c.callManager.reset(); nav.back() }
                 }
                 CallPhase.ENDED -> Unit
                 else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     RoundAction(if (state.muted) Icons.Filled.MicOff else Icons.Filled.Mic, if (state.muted) "取消靜音" else "靜音",
-                        if (state.muted) Palette.Sunset else Color.White.copy(alpha = 0.2f)) { c.callManager.toggleMute() }
+                        if (state.muted) Palette.Sunset else Palette.TeaGrey) { c.callManager.toggleMute() }
                     RoundAction(Icons.Filled.CallEnd, "掛斷", Palette.Danger) { c.callManager.hangUp() }
                     RoundAction(if (state.speaker) Icons.Filled.VolumeUp else Icons.Filled.Hearing, if (state.speaker) "擴音中" else "聽筒",
-                        if (state.speaker) Palette.Lake else Color.White.copy(alpha = 0.2f)) { c.callManager.toggleSpeaker() }
+                        if (state.speaker) Palette.Lake else Palette.TeaGrey) { c.callManager.toggleSpeaker() }
                 }
             }
             Spacer(Modifier.height(32.dp))
@@ -163,9 +170,7 @@ private fun Ripple(active: Boolean, color: Color) {
 @Composable
 private fun RoundAction(icon: ImageVector, label: String, bg: Color, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        FilledIconButton(onClick, Modifier.size(68.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = bg)) {
-            Icon(icon, label, tint = Color.White, modifier = Modifier.size(30.dp))
-        }
+        RoundIconButton(icon, label, onClick, size = 70.dp, tint = Color.White, background = bg, borderColor = Color.White)
         Spacer(Modifier.height(6.dp))
         Text(label, color = Color.White, style = MaterialTheme.typography.labelMedium)
     }

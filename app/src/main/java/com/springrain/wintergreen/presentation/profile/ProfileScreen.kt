@@ -1,6 +1,9 @@
 package com.springrain.wintergreen.presentation.profile
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -20,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -64,45 +68,66 @@ fun ProfileScreen(nav: AppNavigator, userId: String, showBack: Boolean, topBar: 
             else -> emptyList()
         }
 
-        LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item(span = { GridItemSpan(3) }) {
-                Column(Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(u, 86.dp, ring = stories.isNotEmpty(), unseen = stories.any { !it.seenByMe },
-                            modifier = Modifier.clickable(enabled = stories.isNotEmpty()) { nav.story(userId) })
-                        Spacer(Modifier.width(16.dp))
-                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            Stat("${posts.orEmpty().size}", "貼文")
-                            Stat("${reels.size}", "Reels")
-                            Stat("${highlights.size}", "精選")
+                // 墨水滴落頁首
+                Box(Modifier.bleed(14.dp).fillMaxWidth().clip(InkDripShape(30.dp)).background(Palette.Ink)) {
+                    Box(Modifier.align(Alignment.TopEnd).offset(x = 40.dp, y = (-30).dp).size(150.dp).clip(CircleShape).background(colors.primary.copy(alpha = 0.35f)))
+                    Box(Modifier.align(Alignment.TopStart).offset(x = (-30).dp, y = 60.dp).size(80.dp).clip(CircleShape).background(colors.secondary.copy(alpha = 0.25f)))
+                    Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 52.dp, start = 16.dp, end = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.clip(CircleShape).background(Palette.Parchment).padding(4.dp)) {
+                            Avatar(u, 96.dp, ring = stories.isNotEmpty(), unseen = stories.any { !it.seenByMe },
+                                modifier = Modifier.duoPress(enabled = stories.isNotEmpty()) { nav.story(userId) })
                         }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Text(u.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("${u.pronouns}・${u.mbti}・${u.age} 歲・${u.birthday}", style = MaterialTheme.typography.labelMedium, color = Palette.Wood)
-                    Spacer(Modifier.height(4.dp))
-                    RealmTag(u.realmLabel)
-                    Spacer(Modifier.height(6.dp))
-                    Text(u.bio, style = MaterialTheme.typography.bodyMedium)
-                    TextButton({ detailsOpen = true }, contentPadding = PaddingValues(0.dp)) { Text("查看完整人物手帳", color = colors.primary) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (isMe) {
-                            OutlinedButton({ nav.editProfile() }, Modifier.weight(1f)) { Text("編輯個人檔案") }
-                            OutlinedButton({ nav.collections() }, Modifier.weight(1f)) { Text("收藏") }
-                            IconButton({ nav.drafts() }) { Icon(Icons.Outlined.Inventory2, "草稿與典藏", tint = colors.primary) }
-                            IconButton({ nav.settings() }) { Icon(Icons.Outlined.Settings, "設定", tint = colors.primary) }
-                        } else {
-                            Button({ nav.chat() }, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = colors.primary)) { Text("傳訊息") }
-                            OutlinedButton({ nav.call("out") }, Modifier.weight(1f)) { Text("靈脈通話") }
+                        Spacer(Modifier.height(10.dp))
+                        Text(u.displayName, style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center)
+                        Text("@${u.handle}・${u.pronouns}・${u.mbti}", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(8.dp))
+                        RealmTag(u.realmLabel)
+                        Spacer(Modifier.height(14.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Stat("${posts.orEmpty().size}", "貼文", colors.primary)
+                            Stat("${reels.size}", "Reels", colors.secondary)
+                            Stat("${highlights.size}", "精選", Palette.Butter)
                         }
                     }
                 }
             }
             item(span = { GridItemSpan(3) }) {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.padding(horizontal = 2.dp, vertical = 4.dp)) {
+                    DuoCard(Modifier.fillMaxWidth(), onClick = { detailsOpen = true }) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(u.bio, style = MaterialTheme.typography.bodyMedium, color = Palette.Ink)
+                            Spacer(Modifier.height(10.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TagPill("${u.age} 歲", colors.primary)
+                                Spacer(Modifier.width(6.dp))
+                                TagPill(u.birthday, colors.secondary, filled = false)
+                                Spacer(Modifier.weight(1f))
+                                Text("人物手帳 ›", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (isMe) {
+                            DuoButton("編輯檔案", { nav.editProfile() }, Modifier.weight(1f), icon = Icons.Outlined.Edit)
+                            DuoOutlinedButton("收藏", { nav.collections() }, Modifier.weight(1f), icon = Icons.Outlined.BookmarkBorder)
+                            RoundIconButton(Icons.Outlined.Inventory2, "草稿與典藏", { nav.drafts() }, size = 46.dp)
+                            RoundIconButton(Icons.Outlined.Settings, "設定", { nav.settings() }, size = 46.dp)
+                        } else {
+                            DuoButton("傳訊息", { nav.chat() }, Modifier.weight(1f), icon = Icons.AutoMirrored.Outlined.Send)
+                            DuoOutlinedButton("靈脈通話", { nav.call("out") }, Modifier.weight(1f), icon = Icons.Outlined.Call)
+                        }
+                    }
+                }
+            }
+            item(span = { GridItemSpan(3) }) {
+                LazyRow(Modifier.bleed(14.dp).padding(top = 8.dp), contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(highlights, key = { it.id }) { h ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(72.dp).clickable(enabled = h.stories.isNotEmpty()) { nav.story(userId, highlight = h.id) }) {
-                            Box(Modifier.size(64.dp).clip(CircleShape).background(Palette.Linen).padding(3.dp).clip(CircleShape)) {
+                            Box(Modifier.size(64.dp).clip(CircleShape).border(2.dp, Palette.Ink, CircleShape).background(Palette.Parchment).padding(4.dp).clip(CircleShape)) {
                                 val first = h.stories.firstOrNull()
                                 MediaView(first?.mediaUri, first?.mediaType ?: MediaType.ILLUSTRATION, h.coverKey ?: first?.illustrationKey, Modifier.fillMaxSize(), showPlayBadge = false)
                             }
@@ -111,7 +136,7 @@ fun ProfileScreen(nav: AppNavigator, userId: String, showBack: Boolean, topBar: 
                     }
                     if (isMe) item {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(72.dp).clickable { nav.storyArchive() }) {
-                            Box(Modifier.size(64.dp).clip(CircleShape).background(Palette.Parchment), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(64.dp).clip(CircleShape).background(Palette.Parchment).border(2.dp, Palette.Ink, CircleShape), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Filled.Add, "新增精選", tint = Palette.Wood)
                             }
                             Text("新增", style = MaterialTheme.typography.labelSmall)
@@ -120,16 +145,16 @@ fun ProfileScreen(nav: AppNavigator, userId: String, showBack: Boolean, topBar: 
                 }
             }
             item(span = { GridItemSpan(3) }) {
-                TabRow(tab, containerColor = Palette.Cream, contentColor = colors.primary, modifier = Modifier.padding(top = 10.dp)) {
-                    Tab(tab == 0, { tab = 0 }, icon = { Icon(Icons.Outlined.GridOn, "貼文") })
-                    Tab(tab == 1, { tab = 1 }, icon = { Icon(Icons.Outlined.Movie, "Reels") })
-                    Tab(tab == 2, { tab = 2 }, icon = { Icon(Icons.Outlined.AssignmentInd, "被標註") })
+                Row(Modifier.padding(horizontal = 2.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DuoChip("貼文", tab == 0, { tab = 0 }, icon = Icons.Outlined.GridOn)
+                    DuoChip("Reels", tab == 1, { tab = 1 }, icon = Icons.Outlined.Movie)
+                    DuoChip("被標註", tab == 2, { tab = 2 }, icon = Icons.Outlined.AssignmentInd)
                 }
             }
             if (tab == 1) {
                 if (reels.isEmpty()) item(span = { GridItemSpan(3) }) { EmptyState("還沒有 Reels", "短影音會出現在這裡。") }
                 items(reels, key = { "r${it.id}" }) { r ->
-                    Box(Modifier.aspectRatio(9f / 16f).clickable { nav.reels() }) {
+                    Box(Modifier.aspectRatio(9f / 16f).duoPress { nav.reels() }.clip(RoundedCornerShape(16.dp)).border(2.dp, Palette.Ink, RoundedCornerShape(16.dp))) {
                         MediaView(r.videoUri, if (r.videoUri != null) MediaType.VIDEO else MediaType.ILLUSTRATION, r.illustrationKey, Modifier.fillMaxSize())
                         Row(Modifier.align(Alignment.BottomStart).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.Favorite, null, tint = Palette.Parchment, modifier = Modifier.size(12.dp))
@@ -142,7 +167,7 @@ fun ProfileScreen(nav: AppNavigator, userId: String, showBack: Boolean, topBar: 
                     EmptyState(if (tab == 0) "還沒有貼文" else "尚無被標註的貼文", if (tab == 0) "第一張照片，會從哪一場雨開始？" else "對方在貼文中提到你時，會出現在這裡。")
                 }
                 items(gridItems, key = { "p${it.first}" }) { (id, m) ->
-                    Box(Modifier.aspectRatio(1f).clickable { nav.post(id) }) {
+                    Box(Modifier.aspectRatio(1f).duoPress { nav.post(id) }.clip(RoundedCornerShape(16.dp)).border(2.dp, Palette.Ink, RoundedCornerShape(16.dp))) {
                         MediaView(m?.uri, m?.type ?: MediaType.ILLUSTRATION, m?.illustrationKey, Modifier.fillMaxSize())
                     }
                 }
@@ -169,9 +194,20 @@ fun ProfileScreen(nav: AppNavigator, userId: String, showBack: Boolean, topBar: 
 }
 
 @Composable
-private fun Stat(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+private fun Stat(value: String, label: String, accent: Color) {
+    Column(
+        Modifier.width(86.dp).clip(RoundedCornerShape(18.dp)).background(Palette.Parchment).border(2.dp, accent, RoundedCornerShape(18.dp)).padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(value, style = MaterialTheme.typography.titleLarge, color = Palette.Ink)
         Text(label, style = MaterialTheme.typography.labelSmall, color = Palette.Wood)
     }
+}
+
+/** 讓頁首在有左右內距的格狀清單中仍能滿版延伸。 */
+private fun Modifier.bleed(horizontal: androidx.compose.ui.unit.Dp) = this.layout { measurable, constraints ->
+    val p = horizontal.roundToPx()
+    val w = constraints.maxWidth + p * 2
+    val placeable = measurable.measure(constraints.copy(minWidth = w, maxWidth = w))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-p, 0) }
 }

@@ -36,6 +36,9 @@ import com.springrain.wintergreen.domain.model.HeartParticle
 import com.springrain.wintergreen.domain.model.Post
 import com.springrain.wintergreen.domain.model.SavedCollection
 import com.springrain.wintergreen.presentation.components.*
+import com.springrain.wintergreen.presentation.theme.LocalActiveColors
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
 import com.springrain.wintergreen.presentation.theme.Palette
 
 data class PostCallbacks(
@@ -71,17 +74,17 @@ fun PostCard(
     var confirmDelete by remember { mutableStateOf(false) }
     val likeScale by animateFloatAsState(if (post.likedByMe) 1f else 0.9f, spring(Spring.DampingRatioHighBouncy), label = "like")
 
-    ParchmentCard(modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(post.author, 38.dp, modifier = Modifier.clickable { cb.onOpenProfile(post.author.id) })
+    DuoCard(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), corner = 28.dp) {
+        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(post.author, 40.dp, modifier = Modifier.duoPress { cb.onOpenProfile(post.author.id) })
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("@${post.author.handle}", style = MaterialTheme.typography.titleSmall, color = Palette.WoodDeep, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { cb.onOpenProfile(post.author.id) })
+                Text("@${post.author.handle}", style = MaterialTheme.typography.titleSmall, color = Palette.WoodDeep,
+                    modifier = Modifier.clickable { cb.onOpenProfile(post.author.id) }.padding(bottom = 2.dp))
                 RealmTag(post.locationTag)
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreHoriz, "更多", tint = Palette.Wood) }
+                RoundIconButton(Icons.Outlined.MoreHoriz, "更多", { menu = true }, size = 36.dp, modifier = Modifier.padding(end = 6.dp))
                 DropdownMenu(menu, onDismissRequest = { menu = false }) {
                     if (post.author.id == viewerId) {
                         DropdownMenuItem({ Text("編輯貼文") }, onClick = { menu = false; cb.onEdit(post) })
@@ -96,7 +99,7 @@ fun PostCard(
 
         // 多圖橫向輪播 + 雙擊愛心
         val pager = rememberPagerState { post.media.size.coerceAtLeast(1) }
-        Box(Modifier.fillMaxWidth().aspectRatio(4f / 5f).padding(horizontal = 10.dp).clip(RoundedCornerShape(16.dp))) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).aspectRatio(4f / 5f).clip(RoundedCornerShape(20.dp)).border(2.dp, Palette.Ink, RoundedCornerShape(20.dp))) {
             HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
                 val m = post.media.getOrNull(page)
                 MediaView(
@@ -109,33 +112,34 @@ fun PostCard(
             HeartBurst(burst, particle, Modifier.fillMaxSize())
             if (post.media.size > 1) {
                 Text("${pager.currentPage + 1}/${post.media.size}", style = MaterialTheme.typography.labelSmall, color = Palette.Parchment,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(50)).background(Palette.WoodDeep.copy(alpha = 0.6f)).padding(horizontal = 8.dp, vertical = 2.dp))
+                    modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(50)).background(Palette.Ink).padding(horizontal = 10.dp, vertical = 3.dp))
             }
         }
         if (post.media.size > 1) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
                 repeat(post.media.size) { i ->
                     val active = pager.currentPage == i
-                    val w by animateFloatAsState(if (active) 16f else 6f, label = "dot")
-                    Box(Modifier.padding(horizontal = 2.dp).height(6.dp).width(w.dp).clip(CircleShape).background(if (active) Palette.Lake else Palette.Stitch))
+                    val w by animateFloatAsState(if (active) 22f else 8f, label = "dot")
+                    Box(Modifier.padding(horizontal = 2.dp).height(8.dp).width(w.dp).clip(CircleShape).background(if (active) LocalActiveColors.current.primary else Palette.Stitch))
                 }
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { if (!post.likedByMe) burst++; cb.onLike(post) }) {
-                Icon(if (post.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, "按讚",
-                    tint = if (post.likedByMe) Palette.Heart else Palette.WoodDeep, modifier = Modifier.scale(likeScale))
-            }
-            IconButton(onClick = { cb.onOpenComments(post) }) { Icon(Icons.Outlined.ChatBubbleOutline, "留言", tint = Palette.WoodDeep) }
-            IconButton(onClick = { shareDialog = true }) { Icon(Icons.AutoMirrored.Outlined.Send, "分享", tint = Palette.WoodDeep) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ActionPill(
+                if (post.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, "${post.likeCount}", "按讚",
+                tint = if (post.likedByMe) Color.White else Palette.Ink, bg = if (post.likedByMe) Palette.Heart else Palette.Parchment,
+                iconModifier = Modifier.scale(likeScale)
+            ) { if (!post.likedByMe) burst++; cb.onLike(post) }
+            ActionPill(Icons.Outlined.ChatBubbleOutline, "${post.commentCount}", "留言") { cb.onOpenComments(post) }
+            ActionPill(Icons.AutoMirrored.Outlined.Send, null, "分享到私訊") { shareDialog = true }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { cb.onSave(post) }) {
-                Icon(if (post.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, "收藏", tint = if (post.savedByMe) Palette.Amber else Palette.WoodDeep)
-            }
+            ActionPill(
+                if (post.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, null, "收藏",
+                tint = Palette.Ink, bg = if (post.savedByMe) Palette.Butter else Palette.Parchment, onLongClick = { saveSheet = true }
+            ) { cb.onSave(post) }
         }
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp)) {
-            if (post.likeCount > 0) Text("${post.likeCount} 個讚", style = MaterialTheme.typography.labelLarge, color = Palette.WoodDeep)
             var expanded by remember { mutableStateOf(expandedCaption) }
             Text(
                 buildAnnotatedString {
@@ -150,7 +154,8 @@ fun PostCard(
             if (post.hashtags.isNotEmpty()) {
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     post.hashtags.take(4).forEach { tag ->
-                        Text("#$tag", style = MaterialTheme.typography.labelMedium, color = Palette.Lake, modifier = Modifier.clickable { cb.onHashtag(tag) })
+                        Text("#$tag", style = MaterialTheme.typography.labelMedium, color = Palette.Lake,
+                            modifier = Modifier.clip(CircleShape).background(Palette.MoonWhite).duoPress { cb.onHashtag(tag) }.padding(horizontal = 8.dp, vertical = 2.dp))
                     }
                 }
             }
@@ -209,4 +214,21 @@ fun ShareToDmDialog(onDismiss: () -> Unit, onSend: (String) -> Unit) {
         confirmButton = { TextButton({ onSend(note) }) { Text("傳送") } },
         dismissButton = { TextButton(onDismiss) { Text("取消") } }
     )
+}
+
+/** 貼文動作膠囊：圖示 + 數字，白底描線，按下有手感。 */
+@Composable
+private fun ActionPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector, count: String?, description: String,
+    tint: Color = Palette.Ink, bg: Color = Palette.Parchment, iconModifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null, onClick: () -> Unit
+) {
+    Row(
+        Modifier.height(40.dp).duoPress(onLongClick = onLongClick, onClick = onClick).clip(CircleShape).background(bg).border(2.dp, Palette.Ink, CircleShape)
+            .padding(horizontal = if (count == null) 9.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, description, tint = tint, modifier = iconModifier.size(20.dp))
+        if (count != null) { Spacer(Modifier.width(6.dp)); Text(count, style = MaterialTheme.typography.labelLarge, color = tint) }
+    }
 }

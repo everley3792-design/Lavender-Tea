@@ -1,6 +1,7 @@
 package com.springrain.wintergreen.presentation.explore
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -59,7 +60,7 @@ fun ExploreScreen(nav: AppNavigator, initialQuery: String) {
             leadingIcon = { Icon(Icons.Default.Search, null) },
             trailingIcon = { if (searching) IconButton({ vm.query.value = "" }) { Icon(Icons.Default.Close, "清除") } },
             singleLine = true, shape = RoundedCornerShape(50),
-            colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Palette.Parchment, focusedContainerColor = Palette.Parchment)
+            colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Palette.Parchment, focusedContainerColor = Palette.Parchment, unfocusedBorderColor = Palette.Ink, focusedBorderColor = com.springrain.wintergreen.presentation.theme.LocalActiveColors.current.primary)
         )
         val posts = if (searching) results.posts else all.orEmpty()
         LazyVerticalStaggeredGrid(
@@ -89,12 +90,12 @@ fun ExploreScreen(nav: AppNavigator, initialQuery: String) {
             }
             items(posts, key = { it.id }) { post ->
                 val tall = (post.id % 3L) == 0L
-                Box(Modifier.fillMaxWidth().aspectRatio(if (tall) 0.7f else 1f).clip(RoundedCornerShape(14.dp)).clickable { nav.post(post.id) }) {
+                Box(Modifier.fillMaxWidth().aspectRatio(if (tall) 0.7f else 1f).duoPress { nav.post(post.id) }.clip(RoundedCornerShape(18.dp)).border(2.dp, Palette.Ink, RoundedCornerShape(18.dp))) {
                     val m = post.media.firstOrNull()
                     MediaView(m?.uri, m?.type ?: com.springrain.wintergreen.domain.model.MediaType.ILLUSTRATION, m?.illustrationKey, Modifier.fillMaxSize(), showPlayBadge = false)
                     if (post.media.size > 1) Icon(Icons.Outlined.Collections, null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp))
                     Text(post.locationTag, color = Color.White, style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(50)).background(Color(0x66000000)).padding(horizontal = 6.dp, vertical = 2.dp))
+                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(50)).background(Palette.Ink.copy(alpha = 0.78f)).padding(horizontal = 8.dp, vertical = 3.dp))
                 }
             }
         }
@@ -103,7 +104,7 @@ fun ExploreScreen(nav: AppNavigator, initialQuery: String) {
 
 @Composable
 private fun ResultSection(title: String, rows: List<Pair<String, String>>, onOpen: () -> Unit) {
-    ParchmentCard(Modifier.fillMaxWidth().clickable(onClick = onOpen), corner = 16.dp, stitched = false) {
+    ParchmentCard(Modifier.fillMaxWidth().duoPress(onClick = onOpen), corner = 16.dp, stitched = false) {
         Column(Modifier.padding(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = Palette.Lake)
             rows.forEach { (a, b) ->

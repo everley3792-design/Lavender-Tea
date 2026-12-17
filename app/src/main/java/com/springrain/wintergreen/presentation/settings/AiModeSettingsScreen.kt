@@ -29,6 +29,7 @@ import com.springrain.wintergreen.presentation.appViewModel
 import com.springrain.wintergreen.presentation.components.relativeTime
 import com.springrain.wintergreen.presentation.navigation.AppNavigator
 import com.springrain.wintergreen.presentation.theme.Palette
+import com.springrain.wintergreen.presentation.components.*
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -78,7 +79,7 @@ fun AiModeSettingsScreen(nav: AppNavigator) {
                                 Icon(Icons.Filled.CheckCircle, null, tint = Palette.Bamboo)
                                 Text(" 使用中", color = Palette.Bamboo, modifier = Modifier.weight(1f))
                             } else {
-                                Button({ vm.activate(cfg) }, colors = ButtonDefaults.buttonColors(containerColor = Palette.Lake)) { Text("啟用") }
+                                DuoButton("啟用", { vm.activate(cfg) }, color = Palette.Lake)
                                 Spacer(Modifier.weight(1f))
                             }
                             TextButton({ editing = cfg }) { Text("編輯") }
@@ -126,8 +127,8 @@ private fun ModeEditor(cfg: AiModeConfig, onDismiss: () -> Unit, onSave: (AiMode
             Text("記憶權重 ${(d.memoryWeight * 100).roundToInt()}%")
             Slider(d.memoryWeight, { d = d.copy(memoryWeight = it) })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onDismiss, Modifier.weight(1f)) { Text("取消") }
-                Button({ onSave(d) }, Modifier.weight(1f), enabled = d.name.isNotBlank()) { Text("儲存") }
+                DuoOutlinedButton("取消", onDismiss, Modifier.weight(1f))
+                DuoButton("儲存", { onSave(d) }, Modifier.weight(1f), enabled = d.name.isNotBlank())
             }
             Spacer(Modifier.navigationBarsPadding().height(16.dp))
         }

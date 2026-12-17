@@ -37,44 +37,21 @@ import com.springrain.wintergreen.domain.model.UserProfile
 import com.springrain.wintergreen.presentation.theme.Palette
 import com.springrain.wintergreen.presentation.theme.characterColors
 
-/** 羊皮紙卡片：柔和擴散陰影 + 手工縫線內框。 */
+/** 一般內容卡片：沿用「雙子手把」立體卡片（白底、墨藍描線、底部厚度）。 */
 @Composable
-fun ParchmentCard(modifier: Modifier = Modifier, corner: Dp = 20.dp, stitched: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        modifier = modifier.shadow(6.dp, RoundedCornerShape(corner), ambientColor = Palette.Wood.copy(alpha = 0.25f), spotColor = Palette.Wood.copy(alpha = 0.2f)),
-        shape = RoundedCornerShape(corner),
-        color = Palette.Parchment
-    ) {
-        Column(
-            Modifier.then(
-                if (stitched) Modifier.drawBehind {
-                    val inset = 6.dp.toPx()
-                    drawRoundRect(
-                        Palette.Stitch, topLeft = Offset(inset, inset),
-                        size = size.copy(width = size.width - inset * 2, height = size.height - inset * 2),
-                        cornerRadius = CornerRadius((corner - 4.dp).toPx()),
-                        style = Stroke(1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
-                    )
-                } else Modifier
-            ),
-            content = content
-        )
-    }
+fun ParchmentCard(modifier: Modifier = Modifier, corner: Dp = 24.dp, stitched: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    DuoCard(modifier, color = if (stitched) Palette.Peach else Palette.Parchment, corner = corner, depth = 4.dp, content = content)
 }
 
-/** 手工縫線分隔線，中間點綴一片杜蘅葉。 */
+/** 分隔線：圓頭粗線，中間一顆角色色圓點。 */
 @Composable
 fun StitchDivider(modifier: Modifier = Modifier, color: Color = Palette.Stitch) {
-    Canvas(modifier.fillMaxWidth().height(14.dp)) {
+    Canvas(modifier.fillMaxWidth().height(12.dp)) {
         val y = size.height / 2
-        drawLine(color, Offset(0f, y), Offset(size.width * 0.44f, y), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 7f)))
-        drawLine(color, Offset(size.width * 0.56f, y), Offset(size.width, y), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 7f)))
-        val cx = size.width / 2
-        val leaf = Path().apply {
-            moveTo(cx - 14f, y); quadraticTo(cx, y - 14f, cx + 14f, y); quadraticTo(cx, y + 14f, cx - 14f, y); close()
-        }
-        drawPath(leaf, Palette.Duheng)
-        drawLine(Palette.Holly.copy(alpha = 0.5f), Offset(cx - 12f, y), Offset(cx + 12f, y), 1.5f)
+        val w = 2.dp.toPx()
+        drawLine(color, Offset(w, y), Offset(size.width / 2 - 10.dp.toPx(), y), w, StrokeCap.Round)
+        drawLine(color, Offset(size.width / 2 + 10.dp.toPx(), y), Offset(size.width - w, y), w, StrokeCap.Round)
+        drawCircle(Palette.Amber, 3.5.dp.toPx(), Offset(size.width / 2, y))
     }
 }
 
@@ -116,7 +93,7 @@ fun CrystalGlow(color: Color, modifier: Modifier = Modifier, size: Dp = 10.dp, p
     }
 }
 
-/** 頭像：有照片就顯示照片，否則以角色代表色 + 首字呈現；可加「跨界靈脈呼吸漸層」限動圓環。 */
+/** 頭像：照片或角色色底＋首字；ring = 有限動時的雙色旋轉外框，墨藍描線維持一致的插畫感。 */
 @Composable
 fun Avatar(
     user: UserProfile?,
@@ -127,59 +104,64 @@ fun Avatar(
 ) {
     val colors = characterColors(user?.id ?: "everley")
     val tr = rememberInfiniteTransition(label = "ring")
-    val rot by tr.animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "rot")
-    val breathe by tr.animateFloat(0.92f, 1f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
-    Box(modifier.size(size + if (ring) 8.dp else 0.dp), contentAlignment = Alignment.Center) {
+    val rot by tr.animateFloat(0f, 360f, infiniteRepeatable(tween(5000, easing = LinearEasing)), label = "rot")
+    val outer = size + if (ring) 10.dp else 0.dp
+    Box(modifier.size(outer), contentAlignment = Alignment.Center) {
         if (ring) {
             Canvas(Modifier.matchParentSize()) {
-                val stroke = 3.dp.toPx() * (if (unseen) breathe else 0.7f)
-                if (unseen) {
-                    rotateDraw(rot) {
-                        drawCircle(Brush.sweepGradient(Palette.veilRing), radius = this.size.minDimension / 2 - stroke / 2, style = Stroke(stroke))
-                    }
-                } else drawCircle(Palette.Stitch, radius = this.size.minDimension / 2 - stroke / 2, style = Stroke(stroke))
+                val stroke = 3.5.dp.toPx()
+                val r = this.size.minDimension / 2 - stroke / 2
+                if (unseen) rotateDraw(rot) { drawCircle(Brush.sweepGradient(Palette.veilRing), radius = r, style = Stroke(stroke)) }
+                else drawCircle(Palette.Stitch, radius = r, style = Stroke(stroke))
             }
         }
         Box(
-            Modifier.size(size).clip(CircleShape).background(Brush.linearGradient(listOf(colors.primary, colors.secondary)))
-                .border(2.dp, Palette.Parchment, CircleShape),
+            Modifier.size(size).clip(CircleShape).background(colors.soft).border(if (size > 32.dp) 2.dp else 1.5.dp, Palette.Ink, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             if (user?.avatarUri != null) {
                 AsyncImage(user.avatarUri, contentDescription = user.displayName, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
             } else {
+                // 雙色半圓：角色色在下，像手把握把
+                Canvas(Modifier.matchParentSize()) {
+                    drawArc(colors.primary, 20f, 140f, useCenter = false, topLeft = Offset(0f, this.size.height * 0.05f), size = this.size)
+                }
                 Text(
                     text = if (user?.id == "rainne") "霖" else "冬",
-                    color = Palette.Parchment, fontWeight = FontWeight.Bold,
-                    fontSize = (size.value * 0.42f).sp, style = MaterialTheme.typography.titleMedium
+                    color = Palette.Ink, fontWeight = FontWeight.Black,
+                    fontSize = (size.value * 0.4f).sp, style = MaterialTheme.typography.titleMedium
                 )
             }
         }
     }
 }
 
-/** 位面座標標籤。 */
+/** 位面座標標籤：表層界用珊瑚、裡世界用湖光藍的小膠囊。 */
 @Composable
 fun RealmTag(text: String, modifier: Modifier = Modifier) {
     val inner = text.startsWith("裡")
+    val c = if (inner) Palette.Lake else Palette.Sunset
     Row(
-        modifier.clip(RoundedCornerShape(50)).background(if (inner) Palette.MoonWhite else Color(0xFFF6E7D6)).padding(horizontal = 8.dp, vertical = 2.dp),
+        modifier.clip(CircleShape).background(if (inner) Palette.MoonWhite else Palette.Peach).border(1.5.dp, c, CircleShape)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CrystalGlow(if (inner) Palette.Lake else Palette.Sunset, size = 5.dp, pulsing = false)
-        Spacer(Modifier.width(2.dp))
-        Text(text, style = MaterialTheme.typography.labelSmall, color = if (inner) Palette.Lake else Palette.Wood)
+        Canvas(Modifier.size(7.dp)) { drawCircle(c) }
+        Spacer(Modifier.width(4.dp))
+        Text(text, style = MaterialTheme.typography.labelSmall, color = Palette.Ink, maxLines = 1)
     }
 }
 
 @Composable
 fun EmptyState(title: String, body: String, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        LeafVein(Modifier.size(48.dp))
-        Spacer(Modifier.height(8.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, color = Palette.WoodDeep)
+        Box(Modifier.size(64.dp).clip(CircleShape).background(Palette.Peach).border(2.dp, Palette.Ink, CircleShape), contentAlignment = Alignment.Center) {
+            LeafVein(Modifier.size(36.dp), Palette.Bamboo)
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = Palette.WoodDeep, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Spacer(Modifier.height(4.dp))
-        Text(body, style = MaterialTheme.typography.bodySmall, color = Palette.Wood)
+        Text(body, style = MaterialTheme.typography.bodySmall, color = Palette.Wood, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
